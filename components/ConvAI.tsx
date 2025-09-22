@@ -6,6 +6,7 @@ import { useCallback } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useConversation } from "@11labs/react";
 import { cn } from "@/lib/utils";
+import { Loader2 } from "lucide-react";
 
 async function requestMicrophonePermission() {
   try {
@@ -29,15 +30,20 @@ async function getSignedUrl(): Promise<string> {
 }
 
 export function ConvAI() {
+  const [isConnecting, setIsConnecting] = React.useState(false);
+  
   const conversation = useConversation({
     onConnect: () => {
       console.log("connected");
+      setIsConnecting(false);
     },
     onDisconnect: () => {
       console.log("disconnected");
+      setIsConnecting(false);
     },
     onError: error => {
       console.log(error);
+      setIsConnecting(false);
       alert("An error occurred during the conversation");
     },
     onMessage: message => {
@@ -47,9 +53,11 @@ export function ConvAI() {
 
   async function startConversation() {
     try {
+      setIsConnecting(true);
       const hasPermission = await requestMicrophonePermission();
       if (!hasPermission) {
         alert("Microphone permission is required to start a conversation.");
+        setIsConnecting(false);
         return;
       }
       const signedUrl = await getSignedUrl();
@@ -58,6 +66,7 @@ export function ConvAI() {
     } catch (error: any) {
       console.error("Failed to start conversation:", error);
       alert(`Failed to start conversation: ${error.message}`);
+      setIsConnecting(false);
     }
   }
 
@@ -71,18 +80,22 @@ export function ConvAI() {
         <CardContent>
           <CardHeader>
             <CardTitle className={"text-center"}>
-              {conversation.status === "connected"
+              {isConnecting
+                ? "Connecting..."
+                : conversation.status === "connected"
                 ? conversation.isSpeaking
-                  ? `Agent is speaking`
-                  : "Agent is listening"
-                : "Disconnected"}
+                  ? "Agent is speaking"
+                  : "Listening..."
+                : "Ready to chat"}
             </CardTitle>
           </CardHeader>
           <div className={"flex flex-col gap-y-4 text-center"}>
             <div
               className={cn(
                 "orb my-16 mx-12",
-                conversation.status === "connected" && conversation.isSpeaking
+                isConnecting
+                  ? "animate-pulse orb-inactive"
+                  : conversation.status === "connected" && conversation.isSpeaking
                   ? "orb-active animate-orb"
                   : conversation.status === "connected"
                   ? "animate-orb-slow orb-inactive"
@@ -95,11 +108,12 @@ export function ConvAI() {
               className={"rounded-full"}
               size={"lg"}
               disabled={
-                conversation !== null && conversation.status === "connected"
+                isConnecting || (conversation !== null && conversation.status === "connected")
               }
               onClick={startConversation}
             >
-              Start conversation
+              {isConnecting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {isConnecting ? "Connecting..." : "Start conversation"}
             </Button>
             <Button
               variant={"outline"}
