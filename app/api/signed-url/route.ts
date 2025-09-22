@@ -3,19 +3,57 @@ import { ElevenLabsClient } from "elevenlabs";
 
 export async function GET() {
   const agentId = process.env.AGENT_ID;
-  if (!agentId) {
-    throw Error("AGENT_ID is not set");
+  const apiKey = process.env.ELEVENLABS_API_KEY;
+  
+  if (!agentId || agentId === "your_agent_id_here") {
+    return NextResponse.json(
+      { error: "AGENT_ID is not set or using placeholder value. Please set your real ElevenLabs Agent ID in .env" },
+      { status: 400 }
+    );
   }
+  
+  if (!apiKey || apiKey === "your_api_key_here") {
+    return NextResponse.json(
+      { error: "ELEVENLABS_API_KEY is not set or using placeholder value. Please set your real ElevenLabs API key in .env" },
+      { status: 400 }
+    );
+  }
+  
   try {
-    const client = new ElevenLabsClient();
+    const client = new ElevenLabsClient({
+      apiKey: apiKey
+    });
     const response = await client.conversationalAi.getSignedUrl({
       agent_id: agentId,
     });
     return NextResponse.json({ signedUrl: response.signed_url });
-  } catch (error) {
+  } catch (error: any) {
     console.error("Error:", error);
+    
+    // Handle specific error cases
+    if (error.statusCode === 401) {
+      const errorDetail = error.body?.detail;
+      if (errorDetail?.status === "missing_permissions") {
+        return NextResponse.json(
+          { 
+            error: "API key missing permissions",
+            message: "Your ElevenLabs API key doesn't have 'convai_write' permission. You need a Conversational AI subscription and the right API key permissions.",
+            details: errorDetail.message
+          },
+          { status: 401 }
+        );
+      }
+      return NextResponse.json(
+        { error: "Unauthorized - Invalid API key" },
+        { status: 401 }
+      );
+    }
+    
     return NextResponse.json(
-      { error: "Failed to get signed URL" },
+      { 
+        error: "Failed to get signed URL",
+        message: error.message || "Unknown error occurred"
+      },
       { status: 500 }
     );
   }

@@ -20,7 +20,9 @@ async function requestMicrophonePermission() {
 async function getSignedUrl(): Promise<string> {
   const response = await fetch("/api/signed-url");
   if (!response.ok) {
-    throw Error("Failed to get signed url");
+    const errorData = await response.json().catch(() => ({}));
+    const errorMessage = errorData.message || errorData.error || "Failed to get signed url";
+    throw Error(errorMessage);
   }
   const data = await response.json();
   return data.signedUrl;
@@ -44,14 +46,19 @@ export function ConvAI() {
   });
 
   async function startConversation() {
-    const hasPermission = await requestMicrophonePermission();
-    if (!hasPermission) {
-      alert("No permission");
-      return;
+    try {
+      const hasPermission = await requestMicrophonePermission();
+      if (!hasPermission) {
+        alert("Microphone permission is required to start a conversation.");
+        return;
+      }
+      const signedUrl = await getSignedUrl();
+      const conversationId = await conversation.startSession({ signedUrl });
+      console.log(conversationId);
+    } catch (error: any) {
+      console.error("Failed to start conversation:", error);
+      alert(`Failed to start conversation: ${error.message}`);
     }
-    const signedUrl = await getSignedUrl();
-    const conversationId = await conversation.startSession({ signedUrl });
-    console.log(conversationId);
   }
 
   const stopConversation = useCallback(async () => {
