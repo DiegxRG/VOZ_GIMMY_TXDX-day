@@ -1,6 +1,19 @@
 import { NextResponse } from "next/server";
 import { ElevenLabsClient } from "elevenlabs";
 
+type ElevenLabsErrorDetail = {
+  status?: string;
+  message?: string;
+};
+
+type ElevenLabsError = {
+  statusCode?: number;
+  message?: string;
+  body?: {
+    detail?: ElevenLabsErrorDetail;
+  };
+};
+
 export async function GET() {
   const agentId = process.env.AGENT_ID;
   const apiKey = process.env.ELEVENLABS_API_KEY;
@@ -27,12 +40,13 @@ export async function GET() {
       agent_id: agentId,
     });
     return NextResponse.json({ signedUrl: response.signed_url });
-  } catch (error: any) {
+  } catch (error: unknown) {
+    const typedError = error as ElevenLabsError;
     console.error("Error:", error);
     
     // Handle specific error cases
-    if (error.statusCode === 401) {
-      const errorDetail = error.body?.detail;
+    if (typedError.statusCode === 401) {
+      const errorDetail = typedError.body?.detail;
       if (errorDetail?.status === "missing_permissions") {
         return NextResponse.json(
           { 
@@ -52,7 +66,7 @@ export async function GET() {
     return NextResponse.json(
       { 
         error: "Failed to get signed URL",
-        message: error.message || "Unknown error occurred"
+        message: typedError.message || "Unknown error occurred"
       },
       { status: 500 }
     );

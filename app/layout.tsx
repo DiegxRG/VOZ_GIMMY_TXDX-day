@@ -1,49 +1,63 @@
-import type {Metadata} from "next";
+﻿import type { Metadata } from "next";
+import Image from "next/image";
+import { Exo_2, Rajdhani } from "next/font/google";
 import "./globals.css";
-import {BackgroundWave} from "@/components/background-wave";
-import Link from "next/link";
-import {ElevenLabsLogo, GithubLogo} from "@/components/logos";
+
+const exo2 = Exo_2({
+  subsets: ["latin"],
+  variable: "--font-exo2",
+  weight: ["300", "400", "500", "600"],
+});
+
+const rajdhani = Rajdhani({
+  subsets: ["latin"],
+  variable: "--font-rajdhani",
+  weight: ["400", "500", "600", "700"],
+});
 
 export const metadata: Metadata = {
-    title: "ConvAI",
+  title: "TxDx Secure - Agente Jimmy",
+  description: "Asistente de voz seguro basado en ElevenLabs.",
 };
 
-export default function RootLayout({children}: Readonly<{ children: React.ReactNode }>) {
-    return (
-        <html lang="en" className={"h-full w-full"}>
-        <body className={`antialiased w-full h-full lex flex-col`}>
-        <div className="flex flex-col flex-grow w-full items-center justify-center sm:px-4">
-            <nav
-                className={
-                    "sm:fixed w-full top-0 left-0 grid grid-cols-2 py-4 px-8"
-                }
-            >
-                <div className={"flex"}>
-                    <Link href={"/"} prefetch={true}>
-                        <ElevenLabsLogo
-                            className={"h-[15px] w-auto hover:text-gray-500"}
-                        />
-                    </Link>
-                </div>
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  return (
+    <html lang="es" className={`${exo2.variable} ${rajdhani.variable}`}>
+      <body className="txdx-body antialiased">
+        <div className="bg-grid" aria-hidden="true" />
+        <div className="bg-glow-orange" aria-hidden="true" />
+        <div className="bg-glow-blue" aria-hidden="true" />
+        <div className="scanline" aria-hidden="true" />
 
-                <div className={"flex gap-4 justify-end"}>
-                    <Link
-                        href="https://github.com/jonatanvm/convai-demo"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={"py-0.5"}
-                        aria-label="View source on GitHub"
-                    >
-                        <GithubLogo
-                            className={"w-5 h-5 hover:text-gray-500 text-[#24292f]"}
-                        />
-                    </Link>
-                </div>
-            </nav>
-            {children}
-            <BackgroundWave/>
-        </div>
-        </body>
-        </html>
-    );
+        <header className="txdx-header">
+          <div className="brand-wrap" aria-label="TxDx Secure">
+            <Image
+              src="/txdx-logo.png"
+              alt="Logo TxDx Secure"
+              width={42}
+              height={42}
+              className="brand-logo"
+              priority
+            />
+            <div className="brand-text">
+              <span className="brand-title">TxDx Secure</span>
+              <span className="brand-sub">Intelligent Security Solutions</span>
+            </div>
+          </div>
+
+          <div className="status-badge" aria-live="polite">
+            <span className="status-dot" />
+            Sistema activo
+          </div>
+        </header>
+
+        <main className="app-main">{children}</main>
+
+        <footer className="txdx-footer">
+          <p className="footer-text">© 2026 <span>TxDx Secure</span> · Todos los derechos reservados</p>
+        </footer>
+      </body>
+    </html>
+  );
 }
+
